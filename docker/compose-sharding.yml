@@ -1,0 +1,67 @@
+services:
+
+  # Servidor de configuracion
+  configsvr:
+    image: mongo:8.0
+    container_name: farmabajio-configsvr
+    command:
+      - mongod
+      - --configsvr
+      - --replSet
+      - rsConfig
+      - --port
+      - "27019"
+      - --bind_ip_all
+    volumes:
+      - config_data:/data/configdb
+
+  # Primer shard
+  shard1:
+    image: mongo:8.0
+    container_name: farmabajio-shard1
+    command:
+      - mongod
+      - --shardsvr
+      - --replSet
+      - rsShard1
+      - --port
+      - "27018"
+      - --bind_ip_all
+    volumes:
+      - shard1_data:/data/db
+
+  # Segundo shard
+  shard2:
+    image: mongo:8.0
+    container_name: farmabajio-shard2
+    command:
+      - mongod
+      - --shardsvr
+      - --replSet
+      - rsShard2
+      - --port
+      - "27018"
+      - --bind_ip_all
+    volumes:
+      - shard2_data:/data/db
+
+  # Enrutador de consultas
+  mongos:
+    image: mongo:8.0
+    container_name: farmabajio-mongos
+    command:
+      - mongos
+      - --configdb
+      - rsConfig/configsvr:27019
+      - --port
+      - "27017"
+      - --bind_ip_all
+    depends_on:
+      - configsvr
+      - shard1
+      - shard2
+
+volumes:
+  config_data:
+  shard1_data:
+  shard2_data:
